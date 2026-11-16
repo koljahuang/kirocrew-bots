@@ -1,0 +1,1 @@
+{"name":"secure-committer","description":"提交前用 AWS Continuum 做差异安全扫描，有 Critical/High 就不提交并提 issue。"}

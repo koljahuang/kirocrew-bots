@@ -1,0 +1,1 @@
+{"name":"triage","description":"读 PR 上 Continuum 的安全评论，去重；旧代码问题建 issue，PR 自己的问题交给 issue-fixer。"}
