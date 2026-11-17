@@ -4,7 +4,10 @@ Kiro Crew Bots 的开发闭环：PR 扫描 → 整理 → 修复，合并永远�
 
 ## 导入
 
-Bots 页 > Import from file。`dist/` 里是通用模板（配置是 `<占位>`，导入后要自己填）；`dist/<环境>/` 里是按 `envs/<环境>.json` 填好值的版本，导入即可用，例如测试环境用 `dist/e2e/`。不同 KiroCrew 版本认的格式不同，导入页要哪种就选哪种：`.kirobot`（如桌面版 0.12.x）或 `.crewjam`（如 EC2 上的 0.13.0 源码版）。导入后把规则开头「配置」里的 `<占位>` 换成真实值。
+Bots 页 > Import from file，选 `.crewjam` 文件：
+
+- `dist/template/`：通用模板，配置是 `<占位>`，导入后要自己填。
+- `dist/<环境>/`：按 `envs/<环境>.json` 填好值的版本，导入即可用。测试环境用 `dist/e2e/`。
 
 | Bot | 作用 | 触发 |
 |---|---|---|
@@ -46,6 +49,8 @@ flowchart TD
 ```
 <KiroCrew.app>/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3 build.py
 ```
+
+输出到 `dist/template/`。
 
 生成填好值的版本：在 `envs/` 下放一个 `<环境>.json`（键是规则里的配置名，如 `REPO`、`REPO_PATH`），然后
 

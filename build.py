@@ -1,16 +1,15 @@
-"""Build dist/<name>.kirobot and dist/<name>.crewjam from bots/<name>/{bot.json,rules.md[,crons.json]}.
+"""Build dist/<dir>/<name>.crewjam from bots/<name>/{bot.json,rules.md[,crons.json]}.
 
-KiroCrew builds disagree on the bundle format:
-  .kirobot  (manifest kirobot.json, format kirocrew.kirobot)  -- e.g. desktop 0.12.x
-  .crewjam  (manifest crewjam.json, format kirocrew.crewjam)  -- e.g. the 0.13.0 source checkout on EC2
-Import whichever one your KiroCrew's import page asks for.
+The remote KiroCrew (0.13.0 source checkout on EC2) imports .crewjam
+(manifest crewjam.json, format kirocrew.crewjam) and does not read .kirobot.
+To also build .kirobot for a KiroCrew that wants it, add it back to TARGETS.
 
 Run with the KiroCrew backend python, which carries the importer's own checker:
   <KiroCrew.app>/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3 build.py [envs/<env>.json]
 Every file is read back through that importer's checks before it is written, so a
 format that importer does not accept fails the build.
 
-Without an env file the bundles keep the <placeholder> config values (dist/).
+Without an env file the bundles keep the <placeholder> config values (dist/template/).
 With envs/<env>.json, each "- KEY=..." config line whose KEY is in that file gets
 the value filled in, and the bundles go to dist/<env>/. The build fails if any
 config line is still a <placeholder>, so a filled bundle is ready to use as imported.
@@ -27,7 +26,7 @@ from kiro_crew import crewmate_bundle as reader
 ROOT = Path(__file__).parent
 ENV_FILE = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ENV = json.loads(ENV_FILE.read_text(encoding="utf-8")) if ENV_FILE else {}
-DIST = ROOT / "dist" / ENV_FILE.stem if ENV_FILE else ROOT / "dist"
+DIST = ROOT / "dist" / (ENV_FILE.stem if ENV_FILE else "template")
 DIST.mkdir(parents=True, exist_ok=True)
 
 CONFIG_LINE = re.compile(r"^- ([A-Z_]+)=(.*)$", re.M)
@@ -45,7 +44,6 @@ def fill(name: str, rules: str) -> str:
 
 # suffix -> (manifest entry, format id)
 TARGETS = {
-    ".kirobot": ("kirobot.json", "kirocrew.kirobot"),
     ".crewjam": ("crewjam.json", "kirocrew.crewjam"),
 }
 
