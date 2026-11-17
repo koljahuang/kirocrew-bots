@@ -6,7 +6,7 @@
 
 1. **建测试仓库**：在 GitHub 上新建一个**空的私有**仓库，例如 `<OWNER>/kirobots-e2e`。不要勾选 README。
 2. **接入 Continuum**：在 Security Agent 控制台，把这个仓库加进 Agent Space 的 GitHub 集成，并打开 Code review comments。
-3. **导入 3 个 bot**：在 KiroCrew 的 Bots 页，用 Import from file 导入 `dist/e2e/` 里的 2 个 `.crewjam`。配置已按 `envs/e2e.json` 填好，不用再改。这一步只能在界面上做，KiroCrew 不允许脚本导入。
+3. **导入 2 个 bot**：在 KiroCrew 的 Bots 页，用 Import from file 导入 `dist/e2e/` 里的 2 个 `.crewjam`。配置已按 `envs/e2e.json` 填好，不用再改。这一步只能在界面上做，KiroCrew 不允许脚本导入。
 4. （已合并到第 3 步）
 5. **填测试配置**：`cp e2e/e2e.env.example e2e/e2e.env`，填同样的值。`BOT_*` 填 `kirocrew agent list` 里显示的 bot 名字。
 6. **在跑 bot 的机器上**登录 GitHub：`gh auth login`。
