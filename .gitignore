@@ -1,2 +1,4 @@
 __pycache__/
 .DS_Store
+e2e/e2e.env
+e2e/.state/
