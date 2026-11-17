@@ -4,7 +4,7 @@ Kiro Crew Bots 的开发闭环：扫描 → 整理 → 修复，合并永远由�
 
 ## 导入
 
-Bots 页 > Import from file，选 `dist/` 里的 `.kirobot` 文件。导入后把规则开头「配置」里的 `<占位>` 换成真实值。
+Bots 页 > Import from file，选 `dist/` 里的文件。不同 KiroCrew 版本认的格式不同，导入页要哪种就选哪种：`.kirobot`（如桌面版 0.12.x）或 `.crewjam`（如 EC2 上的 0.13.0 源码版）。导入后把规则开头「配置」里的 `<占位>` 换成真实值。
 
 | Bot | 作用 | 触发 |
 |---|---|---|
