@@ -34,7 +34,8 @@
     "rm\\s+(-f\\s+)?(/tmp/|\\$|\"\\$)\\S*\\s*$",
     "mkdir\\s+-p\\s+(/tmp/|\\$TMPDIR|\"\\$TMPDIR)\\S*\\s*$",
     "exit(\\s+\\d+)?\\s*$",
-    "break\\s*$|continue\\s*$"
+    "break\\s*$|continue\\s*$",
+    "(gh|git|aws|python3?|jq)\\s+--version\\s*$"
   ],
   "write_roots": [
     "${REPO_PATH}",
