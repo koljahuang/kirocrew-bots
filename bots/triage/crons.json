@@ -1,0 +1,7 @@
+[
+  {
+    "name": "triage-patrol",
+    "cron_expr": "*/10 * * * *",
+    "message": "[巡检] 检查 $REPO 打开的 PR 有没有还没整理的 Continuum 评论，有就按规则处理一个。"
+  }
+]

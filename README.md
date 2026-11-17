@@ -8,8 +8,8 @@ Bots 页 > Import from file。`dist/` 里是通用模板（配置是 `<占位>`�
 
 | Bot | 作用 | 触发 |
 |---|---|---|
-| triage | 读 PR 上 Continuum 的评论，去重；旧代码问题建 issue，PR 自己的问题交给 issue-fixer | 给它 PR 编号 |
-| issue-fixer | 领 issue 或 PR 问题，在 `fix/` 分支改代码、跑测试、提 PR | 给它 issue 或 PR 编号 |
+| triage | 读 PR 上 Continuum 的评论，去重；旧代码问题建 issue，PR 自己的问题交给 issue-fixer | 每 10 分钟自动巡检；也可以直接给它 PR 编号 |
+| issue-fixer | 领 issue 或 PR 问题，在 `fix/` 分支改代码、跑测试、提 PR | 每 15 分钟自动巡检；也可以直接给它 issue 或 PR 编号 |
 
 ## 流程
 
@@ -17,15 +17,15 @@ Bots 页 > Import from file。`dist/` 里是通用模板（配置是 `<占位>`�
 flowchart TD
     A[开发者推送分支、提 PR] --> G["Continuum PR 扫描<br/>（GitHub 集成，自动）"]
 
-    G -->|安全评论| T["triage<br/>（你给 PR 编号）"]
+    G -->|安全评论| T["triage<br/>（每 10 分钟巡检）"]
     T -->|PR 改动行里的问题| P1[PR 评论：列出问题]
     T -->|PR 没改的旧代码| I1[(GitHub issue<br/>security, kirobots)]
     T -->|疑似误报| U[交给你判断]
 
-    P1 --> X1["issue-fixer 情况 B<br/>（你给 PR 编号）"]
+    P1 --> X1["issue-fixer 情况 B<br/>（每 15 分钟巡检）"]
     X1 -->|在原 PR 分支追加提交| G
 
-    I1 --> X2["issue-fixer 情况 A<br/>（你给 issue 编号）"]
+    I1 --> X2["issue-fixer 情况 A<br/>（每 15 分钟巡检）"]
     X2 -->|新开 fix/ 分支、跑测试、提新 PR| G
 
     G -->|没有新问题| M{你确认}
@@ -34,7 +34,8 @@ flowchart TD
 
 要点：
 
-- 每个 bot 都由你触发，bot 之间不会互相调用。图里的箭头是你把结果交给下一个 bot。
+- triage 和 issue-fixer 带定时任务，导入后自己按时巡检；bot 之间不直接调用，靠 PR 评论和 issue 里的标记接力：triage 处理完在 PR 上留 `kirobots-triaged-<评论 id>`，issue-fixer 修完留 `kirobots-fixed-<评论 id>`，卡住留 `kirobots-blocked`。每次巡检只处理一件事。
+- 定时任务默认把命令审批发到 KiroCrew 界面，由你点允许。KiroCrew 也能把定时任务设成全部自动批准（`auto`），但那样 bot 的命令没人把关；在收紧 EC2 实例角色的 `PowerUserAccess` 之前不建议开。
 - Continuum 只在 PR 上用：由 GitHub 集成自动扫描并发评论，不经过任何 bot。
 - 合并永远由你来点。
 

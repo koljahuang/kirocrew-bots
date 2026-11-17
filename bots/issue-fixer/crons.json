@@ -1,0 +1,7 @@
+[
+  {
+    "name": "issue-fixer-patrol",
+    "cron_expr": "*/15 * * * *",
+    "message": "[巡检] 检查有没有待修的 PR 问题或 kirobots issue，有就按规则修一个。"
+  }
+]

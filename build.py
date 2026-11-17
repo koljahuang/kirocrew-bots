@@ -1,4 +1,4 @@
-"""Build dist/<name>.kirobot and dist/<name>.crewjam from bots/<name>/{bot.json,rules.md}.
+"""Build dist/<name>.kirobot and dist/<name>.crewjam from bots/<name>/{bot.json,rules.md[,crons.json]}.
 
 KiroCrew builds disagree on the bundle format:
   .kirobot  (manifest kirobot.json, format kirocrew.kirobot)  -- e.g. desktop 0.12.x
@@ -50,7 +50,7 @@ TARGETS = {
 }
 
 
-def bundle(meta: dict, rules: str, manifest_entry: str, fmt: str) -> bytes:
+def bundle(meta: dict, rules: str, manifest_entry: str, fmt: str, crons: list | None = None) -> bytes:
     manifest = {
         "format": fmt,
         "formatVersion": 1,
@@ -63,6 +63,8 @@ def bundle(meta: dict, rules: str, manifest_entry: str, fmt: str) -> bytes:
         "agent.json": {"mcpServers": {}, "skills": []},
         "rules.json": {"rules": rules},
     }
+    if crons:
+        entries["crons.json"] = crons
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, obj in entries.items():
@@ -76,8 +78,10 @@ for bot_dir in sorted((ROOT / "bots").iterdir()):
         continue
     meta = json.loads(meta_file.read_text(encoding="utf-8"))
     rules = fill(meta["name"], rules_file.read_text(encoding="utf-8"))
+    crons_file = bot_dir / "crons.json"
+    crons = json.loads(crons_file.read_text(encoding="utf-8")) if crons_file.is_file() else None
     for suffix, (manifest_entry, fmt) in TARGETS.items():
-        data = bundle(meta, rules, manifest_entry, fmt)
+        data = bundle(meta, rules, manifest_entry, fmt, crons)
         parsed = reader.read_crewmate_file(data)
         reader.crewmate_import_params(parsed.bundle, parsed)  # raises if import would refuse
         out = DIST / f"{meta['name']}{suffix}"
