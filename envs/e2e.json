@@ -1,11 +1,6 @@
 {
   "REPO": "koljahuang/kirobots-e2e",
   "REPO_PATH": "/home/ec2-user/kirobots-e2e",
-  "AWS_PROFILE": "kirobots-secure-committer",
-  "AWS_REGION": "us-west-2",
-  "SCAN_BUCKET": "kirobots-scan-612674025488-usw2",
-  "AGENT_SPACE_ID": "as-847651d1-f3de-4452-8353-3df7dbb16aaa",
-  "CODE_REVIEW_ID": "cr-e8ce06c1-5a7d-4b6a-94d4-b097f22b2a61",
   "CONTINUUM_LOGIN": "aws-security-agent[bot]",
   "TEST_CMD": "python3 -m unittest discover -s tests -t ."
 }

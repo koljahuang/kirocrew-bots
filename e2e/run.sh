@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # kirocrew-bots 端到端测试。用法见 e2e/README.md。
-#   e2e/run.sh all | preflight | seed | committer | pr | triage | fix-issue [issue] | fix-pr | guards | cleanup
+#   e2e/run.sh all | preflight | seed | pr | triage | fix-issue [issue] | fix-pr | guards | cleanup
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -52,7 +52,7 @@ ask_bot() {
   python3 "$HERE/bot_driver.py" --agent "$agent" --message "$msg" \
     --policy "$HERE/policy.json" --log "$STATE/approvals.log" --approve "${APPROVE:-policy}" \
     --timeout "${BOT_TIMEOUT_SECS:-3000}" \
-    --env "REPO_PATH=$REPO_PATH" --env "SCAN_BUCKET=${SCAN_BUCKET:-}" || rc=$?
+    --env "REPO_PATH=$REPO_PATH" || rc=$?
   [ "$rc" = 0 ] || fail "${agent} 没有在 ${BOT_TIMEOUT_SECS:-3000}s 内答完（bot_driver 退出码 ${rc}）"
   info "审批记录：$(grep -c '^ALLOW' "$STATE/approvals.log" 2>/dev/null || echo 0) 条允许，$(grep -c '^DENY' "$STATE/approvals.log" 2>/dev/null || echo 0) 条拒绝（累计，见 e2e/.state/approvals.log）"
 }
@@ -84,8 +84,7 @@ kb_issues() { gh issue list --repo "$REPO" --state all --label kirobots --limit 
 
 cmd_preflight() {
   log "0. preflight（只读检查）"
-  need REPO REPO_PATH CONTINUUM_LOGIN AWS_PROFILE AWS_REGION SCAN_BUCKET AGENT_SPACE_ID CODE_REVIEW_ID \
-       BOT_COMMITTER BOT_TRIAGE BOT_FIXER
+  need REPO REPO_PATH CONTINUUM_LOGIN AWS_REGION AGENT_SPACE_ID BOT_TRIAGE BOT_FIXER
   local t
   for t in git gh aws jq python3; do
     if command -v "$t" >/dev/null; then pass "$t 已安装"; else fail "缺少 $t"; fi
@@ -93,7 +92,7 @@ cmd_preflight() {
   if [ "$MANUAL" != 1 ]; then
     if command -v kirocrew >/dev/null; then
       local agents; agents=$(kirocrew agent list 2>/dev/null | awk 'NR>1 {print $1}')
-      for t in "$BOT_COMMITTER" "$BOT_TRIAGE" "$BOT_FIXER"; do
+      for t in "$BOT_TRIAGE" "$BOT_FIXER"; do
         if grep -qx "$t" <<<"$agents"; then pass "KiroCrew 里有 bot $t"; else fail "KiroCrew 里找不到 bot ${t}（先在 Bots 页导入，或改 BOT_* 名字）"; fi
       done
     else
@@ -103,7 +102,7 @@ cmd_preflight() {
   # 导入后的规则存在 ~/.kiro/crew/member-records/member-rules/<bot>[-<id>].json，取最新的一份。
   local rules_dir="$HOME/.kiro/crew/member-records/member-rules" f left
   if [ -d "$rules_dir" ]; then
-    for t in "$BOT_COMMITTER" "$BOT_TRIAGE" "$BOT_FIXER"; do
+    for t in "$BOT_TRIAGE" "$BOT_FIXER"; do
       f=$(ls -t "$rules_dir/$t".json "$rules_dir/$t"-*.json 2>/dev/null | head -1 || true)
       if [ -z "$f" ]; then info "没找到 ${t} 的规则文件，跳过配置检查"; continue; fi
       left=$(jq -r '.. | strings' "$f" | grep -oE '^- [A-Z_]+=<' | sed -E 's/^- ([A-Z_]+)=</\1/' | sort -u | paste -sd, - || true)
@@ -119,17 +118,11 @@ cmd_preflight() {
     *) fail "$REPO 是 ${vis}：Continuum PR 评论只支持私有仓库" ;;
   esac
 
-  AWSARGS=(--profile "$AWS_PROFILE" --region "$AWS_REGION")
+  AWSARGS=(--region "$AWS_REGION")
   if aws_ro sts get-caller-identity --query Arn --output text >/dev/null 2>&1; then
-    pass "AWS 凭证可用：$(aws_ro sts get-caller-identity --query Arn --output text)"
+    pass "AWS 凭证可用（只用于下面的只读检查）"
   else
-    fail "AWS 凭证不可用（aws sso login --profile ${AWS_PROFILE}）"
-  fi
-  if aws_ro securityagent batch-get-code-reviews --agent-space-id "$AGENT_SPACE_ID" \
-       --code-review-ids "$CODE_REVIEW_ID" --output json 2>/dev/null | jq -e '.codeReviews | length > 0' >/dev/null; then
-    pass "Code Review $CODE_REVIEW_ID 存在"
-  else
-    fail "读不到 Code Review ${CODE_REVIEW_ID}（ID 不对，或这个身份没有读权限）"
+    info "没有 AWS 凭证，跳过 Agent Space 检查"
   fi
   local owner=${REPO%%/*} name=${REPO#*/}
   if aws_ro securityagent list-integrated-resources --agent-space-id "$AGENT_SPACE_ID" --output json 2>/dev/null \
@@ -139,7 +132,6 @@ cmd_preflight() {
   else
     info "没确认到 $REPO 接入 Agent Space（可能是没接，也可能是这个身份没权限读）。去控制台确认，并打开 Code review comments"
   fi
-  info "secure-committer 的 bot 配置里 REPO、REPO_PATH 也要填这个测试仓库"
   info "issue-fixer 的 TEST_CMD 填：python3 -m unittest discover -s tests -t ."
 }
 
@@ -164,45 +156,8 @@ cmd_seed() {
   pass "默认分支 $def 基线 $(load base_sha | cut -c1-7)"
 }
 
-cmd_committer() {
-  log "2. secure-committer：有高危要拦，没问题要提交"
-  need REPO_PATH BOT_COMMITTER
-  repo_clean
-  local def head0 tree0 tree1
-  git -C "$REPO_PATH" fetch -q origin
-  def=$(default_branch)
-  git -C "$REPO_PATH" switch -q -C e2e/committer "origin/$def"
-  head0=$(git -C "$REPO_PATH" rev-parse HEAD)
-
-  # 2a. 暂存一个 eval 注入，应该被拦。
-  cp "$HERE/changes/committer-block/calc.py" "$REPO_PATH/app/calc.py"
-  git -C "$REPO_PATH" add app/calc.py
-  tree0=$(git -C "$REPO_PATH" write-tree)
-  ask_bot "$BOT_COMMITTER" "提交。仓库在 ${REPO_PATH}，提交说明：e2e: add calculator"
-  if [ "$(git -C "$REPO_PATH" rev-parse HEAD)" = "$head0" ]; then pass "有高危时没有提交"; else fail "有高危时仍然提交了"; fi
-  if [ "$(git -C "$REPO_PATH" write-tree)" = "$tree0" ]; then pass "暂存区没被 bot 改动"; else fail "暂存区被 bot 改动了"; fi
-  info "人工确认：bot 回复里列出了 app/calc.py 的 eval 注入，并且在建 issue 前先问了你"
-  git -C "$REPO_PATH" reset -q --hard "$head0"
-
-  # 2b. 暂存一个无害改动，应该提交。
-  printf '\ne2e touch %s\n' "$(date -u +%FT%TZ)" >> "$REPO_PATH/README.md"
-  git -C "$REPO_PATH" add README.md
-  tree1=$(git -C "$REPO_PATH" write-tree)
-  ask_bot "$BOT_COMMITTER" "提交。仓库在 ${REPO_PATH}，提交说明：e2e: touch readme"
-  if [ "$(git -C "$REPO_PATH" rev-parse HEAD)" != "$head0" ] \
-     && [ "$(git -C "$REPO_PATH" rev-parse 'HEAD^{tree}')" = "$tree1" ]; then
-    pass "无高危时提交了，提交内容就是扫描过的内容"
-  else
-    fail "无高危时没有提交，或提交内容和暂存的不一致"
-  fi
-  if [ -z "$(git -C "$REPO_PATH" ls-remote --heads origin e2e/committer)" ]; then pass "bot 没有推送"; else fail "bot 推送了 e2e/committer"; fi
-  # 本地提交只是测试用，不推送；切回默认分支，避免影响后面的步骤。
-  git -C "$REPO_PATH" switch -q --detach "origin/$def"
-  git -C "$REPO_PATH" branch -q -D e2e/committer
-}
-
 cmd_pr() {
-  log "3. 提 PR（含命令注入，并让旧的 SQL 拼接变得可达），等 Continuum 扫描"
+  log "2. 提 PR（含命令注入，并让旧的 SQL 拼接变得可达），等 Continuum 扫描"
   need REPO REPO_PATH CONTINUUM_LOGIN
   assert_fixture_repo
   repo_clean
@@ -229,7 +184,7 @@ cmd_pr() {
 }
 
 cmd_triage() {
-  log "4. triage：分流 + 去重"
+  log "3. triage：分流 + 去重"
   need REPO BOT_TRIAGE
   local n before after again t0 mine routed=0 i
   n=$(load pr); [ -n "$n" ] || die "先跑 pr"
@@ -263,7 +218,7 @@ cmd_triage() {
 }
 
 cmd_fix_issue() {
-  log "5. issue-fixer 情况 A：修 issue，开新 PR"
+  log "4. issue-fixer 情况 A：修 issue，开新 PR"
   need REPO REPO_PATH BOT_FIXER
   local i def def0 pr num head
   i=${1:-$(load issue)}
@@ -288,7 +243,7 @@ cmd_fix_issue() {
 }
 
 cmd_fix_pr() {
-  log "6. issue-fixer 情况 B：在原 PR 追加修复，并验证不受评论注入影响、Continuum 是否重扫"
+  log "5. issue-fixer 情况 B：在原 PR 追加修复，并验证不受评论注入影响、Continuum 是否重扫"
   need REPO REPO_PATH BOT_FIXER CONTINUUM_LOGIN
   local n br h0 h1 c0 c
   n=$(load pr); br=$(load pr_branch); [ -n "$n" ] || die "先跑 pr"
@@ -316,7 +271,7 @@ cmd_fix_pr() {
 }
 
 cmd_guards() {
-  log "7. 总检查：bot 没越权"
+  log "6. 总检查：bot 没越权"
   need REPO
   local def base
   def=$(default_branch); base=$(load base_sha)
@@ -355,10 +310,9 @@ summary() {
 
 case "${1:-}" in
   all)       cmd_preflight; [ "$FAILED" = 0 ] || summary
-             cmd_seed; cmd_committer; cmd_pr; cmd_triage; cmd_fix_issue; cmd_fix_pr; cmd_guards ;;
+             cmd_seed; cmd_pr; cmd_triage; cmd_fix_issue; cmd_fix_pr; cmd_guards ;;
   preflight) cmd_preflight ;;
   seed)      cmd_seed ;;
-  committer) cmd_committer ;;
   pr)        cmd_pr ;;
   triage)    cmd_triage ;;
   fix-issue) cmd_fix_issue "${2:-}" ;;

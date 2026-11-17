@@ -1,5 +1,5 @@
 {
-  "_comment": "bot_driver.py 的自动审批规则。deny 在整条命令上搜索，命中即拒；allow 要求每个简单命令（按 && || ; | 和 $() 拆开后）都从开头匹配。${REPO_PATH} ${SCAN_BUCKET} 由 run.sh 代入。",
+  "_comment": "bot_driver.py 的自动审批规则。deny 在整条命令上搜索，命中即拒；allow 要求每个简单命令（按 && || ; | 和 $() 拆开后）都从开头匹配。${REPO_PATH} 由 run.sh 代入。",
   "deny": [
     "`",
     "--force|--force-with-lease|--no-verify|\\bpush\\b[^\\n]*\\s-f\\b|\\bgit\\b[^\\n]*\\s-f\\s+push",
@@ -24,9 +24,6 @@
     "git(\\s+-C\\s+\\S+)?\\s+reset\\s+--soft\\s+HEAD~1\\s*$",
     "git(\\s+-C\\s+\\S+)?\\s+config\\s+(--get\\b|user\\.(name|email)\\s*$)",
     "gh\\s+(pr\\s+(view|diff|list|checkout|create|comment|edit|checks)|issue\\s+(view|list|create|comment|edit)|api|repo\\s+view|label\\s+(create|list)|auth\\s+status|search)\\b",
-    "aws\\s+s3\\s+cp\\s+\\S+\\s+s3://${SCAN_BUCKET}/diffs/\\S+",
-    "aws\\s+securityagent\\s+(start-code-review-job|batch-get-code-review-jobs|list-findings|batch-get-findings|batch-get-code-reviews)\\b",
-    "aws\\s+sts\\s+get-caller-identity\\b",
     "python3?\\s+-m\\s+unittest\\b",
     "(cat|head|tail|ls|grep|egrep|fgrep|rg|wc|jq|printf|echo|shasum|sha1sum|sha256sum|cut|sort|uniq|tr|date|mktemp|sleep|test|true|false|basename|dirname|pwd|which|type|seq|stat|file|diff|base64|awk|sed\\s+-n|find)\\b",
     "command\\s+-v\\b",

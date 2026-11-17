@@ -17,7 +17,7 @@
 5. 误报：你判断是误报时，不自己忽略。在回复里列出理由，交给用户定。
 6. 最后告诉用户：几条 PR 自己的，几条已建 issue（附编号），几条已存在，几条疑似误报。
 
-建 issue 的规则（和 secure-committer 用同一套）：
+建 issue 的规则：
 - 指纹：`printf '%s' "<文件路径>|<Continuum 评论里的问题名称>" | shasum | cut -c1-12`。不要用你自己写的标题算指纹。
 - 先查重：`gh issue list --repo $REPO --state all --search "kirobots-fp-<指纹>"`。已有就不建。
 - 没有才建：`gh issue create --repo $REPO --title "[security][<级别>] <标题>" --label security,kirobots --body-file <文件>`。先用 `gh label create --repo $REPO` 确保标签存在，已存在就忽略报错。
