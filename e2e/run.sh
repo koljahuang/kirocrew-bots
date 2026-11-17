@@ -91,6 +91,16 @@ cmd_preflight() {
       fail "缺少 kirocrew（或者设 MANUAL=1 手动发消息）"
     fi
   fi
+  # 导入后的规则存在 ~/.kiro/crew/member-records/member-rules/<bot>[-<id>].json，取最新的一份。
+  local rules_dir="$HOME/.kiro/crew/member-records/member-rules" f left
+  if [ -d "$rules_dir" ]; then
+    for t in "$BOT_COMMITTER" "$BOT_TRIAGE" "$BOT_FIXER"; do
+      f=$(ls -t "$rules_dir/$t".json "$rules_dir/$t"-*.json 2>/dev/null | head -1 || true)
+      if [ -z "$f" ]; then info "没找到 ${t} 的规则文件，跳过配置检查"; continue; fi
+      left=$(jq -r '.. | strings' "$f" | grep -oE '^- [A-Z_]+=<' | sed -E 's/^- ([A-Z_]+)=</\1/' | sort -u | paste -sd, - || true)
+      if [ -z "$left" ]; then pass "${t} 的配置都已填值"; else fail "${t} 的配置还是占位：${left}（导入 dist/e2e/ 里的版本）"; fi
+    done
+  fi
 
   if gh auth status >/dev/null 2>&1; then pass "gh 已登录：$(me)"; else fail "gh 未登录"; fi
   local vis; vis=$(gh repo view "$REPO" --json visibility -q .visibility 2>/dev/null || echo NONE)
