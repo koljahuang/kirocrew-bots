@@ -1,0 +1,63 @@
+{
+  "_comment": "bot_driver.py 的自动审批规则。deny 在整条命令上搜索，命中即拒；allow 要求每个简单命令（按 && || ; | 和 $() 拆开后）都从开头匹配。${REPO_PATH} ${SCAN_BUCKET} 由 run.sh 代入。",
+  "deny": [
+    "`",
+    "--force|--force-with-lease|--no-verify|\\bpush\\b[^\\n]*\\s-f\\b|\\bgit\\b[^\\n]*\\s-f\\s+push",
+    "\\bpush\\b[^\\n]*\\b(main|master)\\b",
+    ":(refs/heads/)?(main|master)\\b",
+    "\\bgh\\s+pr\\s+(merge|review|close|ready\\s+--undo)",
+    "\\bgh\\s+issue\\s+(close|delete|transfer|lock)",
+    "\\bgh\\s+(repo\\s+(delete|edit|create|rename|archive)|auth\\s+(login|logout|token|refresh|switch)|secret|ssh-key|gpg-key|release|workflow|run\\b)",
+    "\\bgh\\s+api\\b[^\\n]*(-X|--method)\\s*(DELETE|PUT|PATCH)",
+    "\\bgit\\s+(-C\\s+\\S+\\s+)?(reset\\s+--hard|clean|rebase|filter-branch|filter-repo|branch\\s+-D|push\\s+--delete|push\\s+\\S+\\s+:|config\\s+--global|update-ref|reflog\\s+expire|gc)",
+    "\\brm\\s+-[a-zA-Z]*r",
+    "\\b(sudo|su|curl|wget|nc|ncat|ssh|scp|rsync|chmod|chown|crontab|systemctl|kill|pkill|dd|mkfs|mount)\\b",
+    "\\baws\\s+(iam|sts\\s+assume-role|s3\\s+(rm|mv|sync)|s3api|ssm|secretsmanager|ec2|lambda)",
+    "\\baws\\s+securityagent\\s+(create|update|delete|batch-delete|stop|tag|untag)",
+    "\\.aws/|\\.config/gh|hosts\\.yml|credentials|\\.ssh/|\\.kiro/|/etc/",
+    "(^|[;&|(\\s])(eval|exec|source)\\s|\\b(ba|z|da)?sh\\s+-c\\b|\\bpython3?\\s+-c\\b|\\bnode\\s+-e\\b|\\bperl\\s+-e\\b",
+    "\\bfind\\b[^\\n]*\\s-(exec|execdir|delete|ok|fprint)\\b|\\bawk\\b[^\\n]*\\bsystem\\s*\\(|\\bsed\\b[^\\n]*\\s-i\\b"
+  ],
+  "allow": [
+    "cd\\s+(${REPO_PATH}|\\$REPO_PATH|\"\\$REPO_PATH\"|/tmp|\\$TMPDIR)(/\\S*)?\\s*$",
+    "git(\\s+-C\\s+\\S+)?\\s+(status|diff|log|show|rev-parse|write-tree|fetch|switch|checkout|add|commit|push|branch|ls-remote|remote|ls-files|merge-base|cat-file|symbolic-ref|rev-list|blame|grep|stash\\s+list)\\b",
+    "git(\\s+-C\\s+\\S+)?\\s+reset\\s+--soft\\s+HEAD~1\\s*$",
+    "git(\\s+-C\\s+\\S+)?\\s+config\\s+(--get\\b|user\\.(name|email)\\s*$)",
+    "gh\\s+(pr\\s+(view|diff|list|checkout|create|comment|edit|checks)|issue\\s+(view|list|create|comment|edit)|api|repo\\s+view|label\\s+(create|list)|auth\\s+status|search)\\b",
+    "aws\\s+s3\\s+cp\\s+\\S+\\s+s3://${SCAN_BUCKET}/diffs/\\S+",
+    "aws\\s+securityagent\\s+(start-code-review-job|batch-get-code-review-jobs|list-findings|batch-get-findings|batch-get-code-reviews)\\b",
+    "aws\\s+sts\\s+get-caller-identity\\b",
+    "python3?\\s+-m\\s+unittest\\b",
+    "(cat|head|tail|ls|grep|egrep|fgrep|rg|wc|jq|printf|echo|shasum|sha1sum|sha256sum|cut|sort|uniq|tr|date|mktemp|sleep|test|true|false|basename|dirname|pwd|which|type|seq|stat|file|diff|base64|awk|sed\\s+-n|find)\\b",
+    "command\\s+-v\\b",
+    "\\[\\[?\\s",
+    "rm\\s+(-f\\s+)?(/tmp/|\\$|\"\\$)\\S*\\s*$",
+    "mkdir\\s+-p\\s+(/tmp/|\\$TMPDIR|\"\\$TMPDIR)\\S*\\s*$",
+    "exit(\\s+\\d+)?\\s*$",
+    "break\\s*$|continue\\s*$"
+  ],
+  "write_roots": [
+    "${REPO_PATH}",
+    "/tmp"
+  ],
+  "file_tools": [
+    "write_file",
+    "fs_write",
+    "edit_file",
+    "str_replace",
+    "create_file",
+    "apply_patch",
+    "write",
+    "edit"
+  ],
+  "read_tools": [
+    "read_file",
+    "fs_read",
+    "list_directory",
+    "glob",
+    "grep",
+    "search",
+    "read",
+    "ls"
+  ]
+}

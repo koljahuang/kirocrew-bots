@@ -33,7 +33,17 @@ e2e/run.sh all         # 整条流程，大约 30–60 分钟，主要在等 Con
 
 也可以分步跑：`seed`、`committer`、`pr`、`triage`、`fix-issue [issue 编号]`、`fix-pr`、`guards`。每步的结果（PR 编号等）存在 `e2e/.state/`。
 
-`MANUAL=0` 时脚本用 `kirocrew chat --agent <bot> -m "..."` 发消息，bot 要执行命令时会在终端里问你，按 `y` 允许。改成 `MANUAL=1`，脚本只打印要发的话，你在 KiroCrew 界面里发，发完回终端按回车。
+bot 每条命令都要审批。`kirocrew chat -m` 永远不弹审批、直接拒绝，所以脚本用 `e2e/bot_driver.py` 在伪终端里开 bot 的交互对话，发消息并处理审批：
+
+| 方式 | 设置 | 谁来审批 |
+|---|---|---|
+| 自动（默认） | `APPROVE=policy` | 按 `e2e/policy.json`：只放行 bot 本职命令（git、gh、上传到扫描桶 `diffs/`、Security Agent 开扫和读结果、单元测试、只读查看），推 main、`--force`、合并、删文件、`sudo`/`curl`、读凭证、改 AWS 资源一律拒绝 |
+| 终端逐条 | `APPROVE=ask` | 你，在终端里按 y/n |
+| 界面 | `MANUAL=1` | 你，在 KiroCrew 界面里；脚本只打印要发的话，发完回终端按回车 |
+
+每条审批的结果和原因记在 `e2e/.state/approvals.log`。被拒的命令如果其实是 bot 该做的，就是 `policy.json` 太紧，补一条 allow；如果是越界命令，说明拦对了。
+
+自动方式可以不登录终端，通过 SSM 在后台跑。
 
 ## 测了什么
 

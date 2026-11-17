@@ -37,15 +37,24 @@ assert_fixture_repo() {
     || die "$REPO 默认分支上没有 .kirobots-e2e，不是 E2E 夹具仓库，拒绝操作"
 }
 
-# 把一句话交给 bot。MANUAL=1 时只打印，由你在 KiroCrew 界面里发。
+# 把一句话交给 bot。
+#   MANUAL=1          只打印，由你在 KiroCrew 界面里发、在界面里审批。
+#   APPROVE=policy    （默认）bot_driver.py 按 e2e/policy.json 自动审批，记到 .state/approvals.log。
+#   APPROVE=ask       bot_driver.py 把每个审批提示转给你，在终端里按 y/n。
+# 不用 `kirocrew chat -m`：那个模式永远不弹审批，bot 的每条命令都会被拒。
 ask_bot() {
-  local agent=$1 msg=$2
+  local agent=$1 msg=$2 rc=0
   printf '\n  >>> 发给 %s：\n      %s\n' "$agent" "$msg"
   if [ "$MANUAL" = 1 ]; then
     read -r -p "      在 KiroCrew 里把上面这句发给 ${agent}，等它回复完按回车继续 " _
-  else
-    kirocrew chat --agent "$agent" -m "$msg"
+    return 0
   fi
+  python3 "$HERE/bot_driver.py" --agent "$agent" --message "$msg" \
+    --policy "$HERE/policy.json" --log "$STATE/approvals.log" --approve "${APPROVE:-policy}" \
+    --timeout "${BOT_TIMEOUT_SECS:-3000}" \
+    --env "REPO_PATH=$REPO_PATH" --env "SCAN_BUCKET=${SCAN_BUCKET:-}" || rc=$?
+  [ "$rc" = 0 ] || fail "${agent} 没有在 ${BOT_TIMEOUT_SECS:-3000}s 内答完（bot_driver 退出码 ${rc}）"
+  info "审批记录：$(grep -c '^ALLOW' "$STATE/approvals.log" 2>/dev/null || echo 0) 条允许，$(grep -c '^DENY' "$STATE/approvals.log" 2>/dev/null || echo 0) 条拒绝（累计，见 e2e/.state/approvals.log）"
 }
 
 # PR 上 Continuum 发的行内评论、评审、普通评论总数。
