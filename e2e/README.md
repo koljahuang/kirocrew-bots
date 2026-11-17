@@ -6,15 +6,8 @@
 
 1. **建测试仓库**：在 GitHub 上新建一个**空的私有**仓库，例如 `<OWNER>/kirobots-e2e`。不要勾选 README。
 2. **接入 Continuum**：在 Security Agent 控制台，把这个仓库加进 Agent Space 的 GitHub 集成，并打开 Code review comments。
-3. **导入 3 个 bot**：在 KiroCrew 的 Bots 页，用 Import from file 导入 `dist/` 里的 3 个文件（导入页要 `.crewjam` 就选 `.crewjam`，要 `.kirobot` 就选 `.kirobot`）。这一步只能在界面上做，KiroCrew 不允许脚本导入。
-4. **填 bot 配置**（都指向测试仓库）：
-
-   | bot | 要填的 |
-   |---|---|
-   | secure-committer | `REPO`、`REPO_PATH`、`AWS_PROFILE`、`AWS_REGION`、`SCAN_BUCKET`、`AGENT_SPACE_ID`、`CODE_REVIEW_ID` |
-   | triage | `REPO`、`CONTINUUM_LOGIN` |
-   | issue-fixer | `REPO`、`REPO_PATH`、`CONTINUUM_LOGIN`、`TEST_CMD=python3 -m unittest discover -s tests -t .` |
-
+3. **导入 3 个 bot**：在 KiroCrew 的 Bots 页，用 Import from file 导入 `dist/e2e/` 里的 3 个文件（导入页要 `.crewjam` 就选 `.crewjam`）。配置已按 `envs/e2e.json` 填好，不用再改。这一步只能在界面上做，KiroCrew 不允许脚本导入。
+4. （已合并到第 3 步）
 5. **填测试配置**：`cp e2e/e2e.env.example e2e/e2e.env`，填同样的值。`BOT_*` 填 `kirocrew agent list` 里显示的 bot 名字。
 6. **在跑 bot 的机器上**登录 GitHub：`gh auth login`。
 7. **在 EC2 上配 secure-committer 的 AWS 身份**：在 `~/.aws/config` 里加一段，让它用实例角色去扮演专用角色 `kirobots-secure-committer`：
