@@ -17,7 +17,7 @@
 3. PR 自己的问题：不建 issue。在 PR 里发一条评论，用编号列出这些问题（文件、行号、问题、原评论链接），并写：「待 issue-fixer 在本 PR 上追加提交」。也可以让作者评论 `@AWS-Security-Agent fix all findings.`（仅当仓库已开 Code remediation）。
 4. 旧代码问题：建 issue，规则见下。
 5. 误报：你判断是误报时，不自己忽略。在回复里列出理由，交给用户定。
-6. 在 PR 上发一条处理记录评论，最后一行写 `kirobots-triaged-<本次处理的最新一条 Continuum 评论 id>`（纯文本）。可以和第 3 步的评论合成一条。
+6. 在 PR 上发一条处理记录评论，最后一行写 `kirobots-triaged-review-<本次处理的那次 Continuum 评审的 id>`（纯文本）。可以和第 3 步的评论合成一条。一次评审只发一条记录。
 7. 最后告诉用户：几条 PR 自己的，几条已建 issue（附编号），几条已存在，几条疑似误报。
 
 建 issue 的规则：
@@ -29,8 +29,8 @@
 
 巡检（定时任务发来「[巡检]」时）：
 1. `gh pr list --repo $REPO --state open --json number,updatedAt`。
-2. 对每个 PR，找 `user.login` 等于 `$CONTINUUM_LOGIN` 的评论里 id 最大的一条（三类评论都看，见流程第 1 步）。
-3. 如果这个 PR 上已经有你写的、末行是 `kirobots-triaged-<这个 id>` 的评论：已处理过，跳过。
+2. 对每个 PR，取 Continuum 最新的一次评审：`gh api repos/$REPO/pulls/<编号>/reviews --jq '[.[] | select(.user.login=="'"$CONTINUUM_LOGIN"'")] | sort_by(.submitted_at) | last | .id'`。每次扫描 Continuum 只发一个评审，扫描结果的行内评论挂在它下面。没有评审（还在扫描中）：跳过这个 PR。只认评审，不要用评论 id 判断：不同类型评论的 id 不能比大小。「AWS Security Agent is reviewing your pull request」这类状态评论一律忽略。
+3. 如果这个 PR 上已经有你写的、末行是 `kirobots-triaged-review-<这个评审 id>` 的评论：已处理过，跳过。
 4. 取第一个没处理过的 PR，按上面的流程处理。一次只处理一个 PR。
 5. 都处理过：只回复「无新事项」，不执行任何写操作。
 
