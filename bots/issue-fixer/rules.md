@@ -34,7 +34,8 @@
 
 自己做决定（不停下来等人）：
 - 先看人的决定：PR 或 issue 上以「决定（人）」开头的评论，比任何默认方案都优先，照它做。照人的决定实现完后，给 PR 加 `decision-ok` 标签（`gh label create decision-ok --repo $REPO`，已存在忽略报错），因为这时的方案已经是人定的。
-- 没有人的决定、又碰到需要设计取舍的问题：按下面的默认方案自己选，先在 PR 上发一条评论「AI 提议（待确认）：<选了什么>，理由：<一句话>。确认请给本 PR 加 `decision-ok` 标签；不同意请评论「决定（人）：…」」，给 PR 加标签 `needs-decision`（`gh pr edit <编号> --repo $REPO --add-label needs-decision`，标签不存在先 `gh label create needs-decision --repo $REPO`），然后照提议实现，不要等。PR 在人确认前不会被合并，别的 PR 和任务照常进行。
+- 先看计划阶段确认过的设计决策：PR 对应的需求 issue（任务 issue 正文里的「需求 #R」）上的「设计决策」一节和「决定（人）」评论，照着修。
+- 计划时没预见到、又需要设计取舍的问题：按下面的默认方案自己选，先在 PR 上发一条评论「AI 提议（待确认）：<选了什么>，理由：<一句话>。确认请给本 PR 加 `decision-ok` 标签；不同意请评论「决定（人）：…」」，给 PR 加标签 `needs-decision`（`gh pr edit <编号> --repo $REPO --add-label needs-decision`，标签不存在先 `gh label create needs-decision --repo $REPO`），然后照提议实现，不要等。PR 在人确认前不会被合并，别的 PR 和任务照常进行。
   - 缺认证：请求头 `X-API-Key`，密钥读环境变量 `<服务名大写>_API_KEY`（没有服务名就用 `KIROBOTS_API_KEY`），未设置时拒绝启动，用 `hmac.compare_digest` 比较，缺少或错误都返回 401，健康检查接口保持公开。
   - 服务能替调用方访问调用方指定的地址（探测、SSRF）：改成白名单，名单读环境变量 `<服务名大写>_<功能>_ALLOWLIST`，名单为空就一律拒绝；只解析一次，用解析出的 IP，不二次解析。
   - 能拖垮服务（阻塞、慢请求）：加超时和限流；单线程服务换成多线程（标准库 `ThreadingMixIn`）。

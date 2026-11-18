@@ -23,7 +23,7 @@ flowchart TD
     R[需求<br/>对话描述或 requirement issue] --> PL["planner<br/>（每 10 分钟巡检）"]
     PL -->|子代理并行：代码勘察 / 风险与验收| T[(任务 issue<br/>kirobots-task)]
     PL -->|需求不清| NH[needs-human：等你回答]
-    T --> AP{需求未加 hold}
+    T --> AP{你确认设计决策<br/>decision-ok}
     AP --> DV["developer<br/>（每 20 分钟巡检）"]
     DV -->|feat/ 分支、写代码和测试、提 PR| G
 
@@ -45,7 +45,8 @@ flowchart TD
 要点：
 
 - planner 只读代码（`git show`），不碰工作区；developer 用自己的工作区 `WORK_PATH`，和 issue-fixer 的 `REPO_PATH` 分开，避免两个 bot 同时切分支互相踩。
-- 人做三件事：提需求；确认设计决定；收到 `needs-verification` 后验证。设计取舍由 bot 先按默认方案提议并实现（PR 上写「AI 提议（待确认）」、加 `needs-decision`），不等人；这个 PR 在人加 `decision-ok` 前不会合并，其他 PR 和任务照常进行。人不同意就在 PR 上写「决定（人）」，bot 下次巡检照做。想暂停一个需求，给它加 `hold`。
+- 人做三件事：提需求；在计划阶段确认设计决策（需求 issue 上加 `decision-ok`，或评论「决定（人）：D<n> 改为 …」）；收到 `needs-verification` 后验证。确认之后中间不再等人。
+- 计划时没预见到的设计问题（Continuum 在 PR 上扫出来的）：bot 先按默认方案提议并实现，在 PR 上写「AI 提议（待确认）」、加 `needs-decision`；只有这个 PR 等人加 `decision-ok` 才合并，其他照常进行。想暂停一个需求，给它加 `hold`。
 - triage 在 bot 的 PR 扫描干净（或只剩 LOW，另建 `hardening` issue）时自动合并。
 - 同一个 PR 修了 3 轮仍被扫出 Medium 以上：issue-fixer 改用最严格的方案（白名单、默认关闭），不再逐条打补丁。
 - 四个 bot 都带定时任务，导入后自己按时巡检；bot 之间不直接调用，靠 PR 评论和 issue 里的标记接力：triage 处理完在 PR 上留 `kirobots-triaged-<评论 id>`，issue-fixer 修完留 `kirobots-fixed-<评论 id>`，卡住留 `kirobots-blocked`。每次巡检只处理一件事。
