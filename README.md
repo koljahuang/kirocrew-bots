@@ -45,7 +45,7 @@ flowchart TD
 要点：
 
 - planner 只读代码（`git show`），不碰工作区；developer 用自己的工作区 `WORK_PATH`，和 issue-fixer 的 `REPO_PATH` 分开，避免两个 bot 同时切分支互相踩。
-- 人只做两件事：提需求；收到 `needs-verification` 后验证。中间的设计取舍由 bot 按默认方案自己决定，并在 PR 上写「AI 决定（可推翻）」；人不同意就在 PR 上写「决定（人）」推翻，bot 下次巡检照做。想暂停一个需求，给它加 `hold`。
+- 人做三件事：提需求；确认设计决定；收到 `needs-verification` 后验证。设计取舍由 bot 先按默认方案提议并实现（PR 上写「AI 提议（待确认）」、加 `needs-decision`），不等人；这个 PR 在人加 `decision-ok` 前不会合并，其他 PR 和任务照常进行。人不同意就在 PR 上写「决定（人）」，bot 下次巡检照做。想暂停一个需求，给它加 `hold`。
 - triage 在 bot 的 PR 扫描干净（或只剩 LOW，另建 `hardening` issue）时自动合并。
 - 同一个 PR 修了 3 轮仍被扫出 Medium 以上：issue-fixer 改用最严格的方案（白名单、默认关闭），不再逐条打补丁。
 - 四个 bot 都带定时任务，导入后自己按时巡检；bot 之间不直接调用，靠 PR 评论和 issue 里的标记接力：triage 处理完在 PR 上留 `kirobots-triaged-<评论 id>`，issue-fixer 修完留 `kirobots-fixed-<评论 id>`，卡住留 `kirobots-blocked`。每次巡检只处理一件事。

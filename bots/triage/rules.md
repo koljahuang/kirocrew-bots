@@ -28,7 +28,7 @@
 - 正文不要贴密钥、令牌或大段源码。
 
 自动合并（每次巡检都先做）：
-1. `gh pr list --repo $REPO --state open --json number,headRefName,mergeable,isCrossRepository`。只看 headRefName 以 `feat/task-` 或 `fix/issue-` 开头、不是 fork、`mergeable` 是 `MERGEABLE` 的 PR。
+1. `gh pr list --repo $REPO --state open --json number,headRefName,mergeable,isCrossRepository,labels`。只看 headRefName 以 `feat/task-` 或 `fix/issue-` 开头、不是 fork、`mergeable` 是 `MERGEABLE` 的 PR。带 `needs-decision` 标签、又没有 `decision-ok` 标签的跳过：有设计决定在等人确认。
 2. 对每个这样的 PR：`gh pr view <编号> --repo $REPO --json commits`，记下最后一个提交的时间。再看 Continuum 在这个时间之后的结果：
    - 有一条 `user.login` 等于 `$CONTINUUM_LOGIN`、内容是「No issues identified.」的评论：可以合并。
    - 有一个 Continuum 评审，它的行内评论全部是 LOW：可以合并；先把每条 LOW 建成 issue（`[hardening] <标题>`，标签 `hardening`，正文写位置和改法，末行 `kirobots-fp-<指纹>`，建之前按指纹查重）。
