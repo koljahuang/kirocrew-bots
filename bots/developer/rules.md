@@ -33,10 +33,18 @@
 9. 在任务 issue 上评论 PR 链接，末行写 `kirobots-implemented-<PR 编号>`。
 10. 回复用户：PR 链接；Continuum 会自动扫描，安全问题由 triage 和 issue-fixer 接手。
 
-巡检（定时任务发来「[巡检]」时）：
-1. `gh issue list --repo $REPO --state open --label kirobots-task --json number,title,labels`。
-2. 从编号最小的开始，逐个检查「能动手的条件」，取第一个满足的，按「实现」做。一次只做一个任务。
-3. 都不满足：只回复「无新事项」，不执行任何写操作。
+处理冲突（你自己开的 PR 和默认分支冲突时）：
+1. 切到 PR 分支：`git -C $WORK_PATH switch <headRefName>`，`git -C $WORK_PATH pull --ff-only origin <headRefName>`。
+2. 把默认分支合进来：`git -C $WORK_PATH merge origin/$DEFAULT`。不要 rebase，不要 force push。
+3. 解决冲突：两边的改动都保留。默认分支上已经合并的东西（例如认证、日志、其他接口）以默认分支为准，你的改动接在它上面。拿不准哪边对：`git -C $WORK_PATH merge --abort`，在 PR 上评论说明，末行写 `kirobots-blocked`，停下。
+4. 跑 `$TEST_CMD`，失败就按冲突解决的结果修，最多 MAX_ROUNDS 轮；仍失败同上停下。
+5. 提交合并结果，`git -C $WORK_PATH push origin <headRefName>`。推送被拒绝（别人也推了）：`git -C $WORK_PATH pull --no-rebase origin <headRefName>`，再测再推，仍失败就停下说明。
+6. 在 PR 上评论：合并了默认分支、怎么解决的冲突、测试结果，末行写 `kirobots-merged-base-<默认分支最新提交前 7 位>`。
+
+巡检（定时任务发来「[巡检]」时）。一次只做一件事，按顺序：
+1. 先看自己开的 PR：`gh pr list --repo $REPO --state open --json number,headRefName,mergeable`。headRefName 以 `feat/task-` 开头、`mergeable` 是 `CONFLICTING` 的，取第一个按「处理冲突」做。`mergeable` 是 `UNKNOWN` 时 GitHub 还在计算，跳过等下次。
+2. 没有冲突的 PR：`gh issue list --repo $REPO --state open --label kirobots-task --json number,title,labels`。从编号最小的开始，逐个检查「能动手的条件」，取第一个满足的，按「实现」做。
+3. 都没有：只回复「无新事项」，不执行任何写操作。
 
 停下来问用户的情况（巡检里：在 issue 上评论说明，末行写 `kirobots-blocked`，加标签 `kirobots-blocked`）：
 - 任务描述不清，或和现有代码冲突。
