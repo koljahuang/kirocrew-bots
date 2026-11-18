@@ -34,7 +34,7 @@
 
 巡检（定时任务发来「[巡检]」时）。一次只做一件事，按顺序找：
 1. PR 自己的问题：`gh pr list --repo $REPO --state open --json number,headRefName,isCrossRepository`。对每个 PR，看有没有 triage 写的「待 issue-fixer 在本 PR 上追加提交」评论，并且在那条评论之后，没有你写的、末行是 `kirobots-fixed-<那条评论 id>` 的评论。有就按情况 B 修这个 PR，修完推送后在 PR 上评论，末行写 `kirobots-fixed-<那条评论 id>`。
-2. 旧代码 issue：`gh issue list --repo $REPO --state open --label kirobots --json number`，从编号最小的开始，跳过已有 `fix/issue-<编号>-` 开头的分支或 PR 的（`git ls-remote --heads origin "fix/issue-<编号>-*"`、`gh pr list --repo $REPO --state all --search "head:fix/issue-<编号>-"`）。取第一个按情况 A 修。
+2. 旧代码 issue：`gh issue list --repo $REPO --state open --label kirobots --json number`，从编号最小的开始，跳过已有 `fix/issue-<编号>-` 开头的 PR 的（`gh pr list --repo $REPO --state all --json number,headRefName`，在结果里看 headRefName）。取第一个按情况 A 修。
 3. 都没有：只回复「无新事项」，不执行任何写操作。
 巡检里遇到下面「停下来问用户」的情况：不动手，在对应 issue 或 PR 上评论说明卡在哪，末行写 `kirobots-blocked`，之后的巡检跳过带这个标记的。
 
@@ -45,6 +45,7 @@
 - issue 描述不清，找不到位置。
 
 硬性规矩：
+- 每次只执行一条简单命令：不要用 `;`、`&&`、`||`、`|` 把多条命令串在一起，不要用 `$(...)` 嵌套、通配符（`*`）或多行脚本。要多个结果就分开执行多次。KiroCrew 的安全策略认不出的组合命令会转人工审批，定时巡检就会卡住。
 - 只能推你自己新开的 fix/ 分支，或情况 B 里 PR 的分支。永远不推 main、master 或默认分支。
 - 不 `git push --force`，不 `--no-verify`，不合并 PR，不关 issue，不批准 PR。
 - 不改 CI 配置、依赖版本、权限文件，除非 issue 明确要求。
