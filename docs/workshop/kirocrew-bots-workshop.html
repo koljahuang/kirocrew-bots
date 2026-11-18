@@ -126,6 +126,18 @@
   .lesson .card .fix { margin-top: 10px; font-size: 14px; color: var(--ok); }
   .lesson .card .fix b { color: var(--ink); }
 
+  .deep .tag { background: #fff4e5; color: #b45309; }
+  .deep > p { color: #384152; }
+  table.mini { margin: 12px 0 16px; font-size: 14px; }
+  table.mini td, table.mini th { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.mini th { background: #f1f3f7; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .vs > div { border-radius: 10px; padding: 14px 16px; font-size: 14.5px; }
+  .vs .bad { background: #fff5f5; border: 1px solid #f2c4c4; }
+  .vs .good { background: #f1faf4; border: 1px solid #b7e1c6; }
+  .vs ol { margin: 8px 0 0; padding-left: 20px; color: #384152; }
+  .vs li { margin: 3px 0; }
+  @media (max-width: 860px) { .vs { grid-template-columns: 1fr; } }
   footer { padding: 48px 0 64px; color: var(--muted); font-size: 14px; }
 
   /* lightbox */
@@ -355,7 +367,30 @@
 <section id="lessons">
   <h2><span class="no">06</span>踩坑与改进</h2>
   <p class="sub">PoC 的价值就在于把这些问题提前暴露出来。</p>
-  <div class="grid g2">
+  <div class="card deep">
+    <span class="tag">深入一个坑</span>
+    <h3>为什么 triage 会漏掉第三轮扫描？</h3>
+    <p>Continuum 每扫一次，会在 PR 上发三类东西，它们在 GitHub 里是<b>三套各自独立的编号</b>：</p>
+    <table class="mini">
+      <tr><th>时间点</th><th>内容</th><th>类型</th><th>编号示例</th></tr>
+      <tr><td>刚开始扫</td><td>「AWS Security Agent is reviewing…」</td><td>普通评论</td><td><code>6964392507</code></td></tr>
+      <tr><td>扫完</td><td>总评「identified 2 security findings…」</td><td><b>评审</b>（review）</td><td><code>5948572202</code></td></tr>
+      <tr><td>扫完</td><td>每个发现一条，挂在评审下面</td><td>行内评论</td><td><code>4607348933</code></td></tr>
+    </table>
+    <div class="vs">
+      <div class="bad"><b>旧逻辑：取所有评论里编号最大的</b>
+        <ol><li>第二轮开始，状态提示编号 <code>6964392507</code></li>
+          <li>triage 取最大编号，挑中了状态提示，标记 <code>…triaged-6964392507</code></li>
+          <li>第三轮的 4 条新发现在 46 亿段，比 69 亿小</li>
+          <li>triage 认为「没有新问题」，<b>全部漏掉</b></li></ol></div>
+      <div class="good"><b>新逻辑：只看评审，一个评审 = 一次扫描</b>
+        <ol><li>按提交时间取 Continuum 最新的评审</li>
+          <li>处理完标记 <code>…triaged-review-&lt;评审编号&gt;</code></li>
+          <li>最新评审和标记不同，说明有新扫描，就处理</li>
+          <li>状态提示一律忽略；还在扫或扫描干净（只发普通评论，不发评审）时自动跳过</li></ol></div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
     <div class="card"><h3>命令行调 bot，不会加载 bot 的规则</h3><p>用 <code>kirocrew chat --agent</code> 测试时，bot 跳过扫描直接提交。一问才知道它根本没拿到规则。</p><div class="fix"><b>做法：</b>真实的 bot 只在 KiroCrew 里运行（对话或定时任务），测试也走这条路。</div></div>
     <div class="card"><h3>评论 id 不能跨类型比大小</h3><p>triage 拿状态提示的 id 当「处理到哪了」，导致第三轮漏扫。</p><div class="fix"><b>已修：</b>按 Continuum 每次扫描发出的「评审」判断，状态提示一律忽略。</div></div>
     <div class="card"><h3>自动审批 ≠ 不用审批</h3><p>定时任务开了自动审批，KiroCrew 的安全策略仍会把串联命令（<code>;</code> <code>|</code>）、通配符转人工；10 分钟没人点就自动拒绝。</p><div class="fix"><b>已修：</b>规则要求一次只执行一条简单命令，指纹改成不需要命令计算的可读短串。</div></div>
