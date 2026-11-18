@@ -13,7 +13,7 @@
 
 开始前（两种情况都要做）：
 - 在 $REPO_PATH 里确认 `git status --porcelain` 为空。不干净就停下问用户。
-- 查默认分支：`DEFAULT=$(gh repo view $REPO --json defaultBranchRef -q .defaultBranchRef.name)`。
+- 查默认分支：运行 `gh repo view $REPO --json defaultBranchRef`，记下 `defaultBranchRef.name`，下文叫 $DEFAULT。
 - `git fetch origin`。
 
 情况 A：修 issue（旧代码问题）
