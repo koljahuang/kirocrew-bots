@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KiroCrew Bots Workshop · PR 安全闭环自动化</title>
+<style>
+  :root {
+    --ink: #1c2230; --muted: #5b6578; --line: #e3e7ee; --bg: #f6f7f9; --card: #fff;
+    --accent: #4f46e5; --accent-soft: #eef0ff;
+    --crit: #c62828; --high: #e65100; --med: #b7791f; --low: #2e7d32; --ok: #1b7f4b;
+    --human: #0f766e; --scan: #c2410c; --triage: #7c3aed; --fixer: #0369a1;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--accent); }
+  code { font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; gap: 22px; align-items: center; height: 54px; overflow-x: auto; white-space: nowrap; }
+  nav b { margin-right: 8px; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+  nav a:hover { color: var(--ink); }
+
+  /* hero */
+  header.hero { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%); color: #fff; padding: 72px 0 64px; }
+  .hero .kicker { letter-spacing: .12em; font-size: 13px; opacity: .75; text-transform: uppercase; }
+  .hero h1 { font-size: 42px; line-height: 1.25; margin: 10px 0 14px; }
+  .hero p.lead { font-size: 19px; max-width: 780px; opacity: .92; margin: 0 0 30px; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 900px; }
+  .fact { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 14px 16px; }
+  .fact .n { font-size: 26px; font-weight: 700; }
+  .fact .l { font-size: 13px; opacity: .8; }
+
+  section { padding: 64px 0 24px; }
+  h2 { font-size: 28px; margin: 0 0 6px; }
+  h2 .no { color: var(--accent); margin-right: 10px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h3 { font-size: 19px; margin: 0 0 8px; }
+
+  .grid { display: grid; gap: 18px; }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 22px 18px; }
+  .card p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+  .card .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; margin-bottom: 10px; }
+  .pain .tag { background: #fdecec; color: var(--crit); }
+  .goal .tag { background: #e7f6ee; color: var(--ok); }
+  .quote { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 24px 0 0; }
+
+  /* before/after */
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 26px; background: var(--card); }
+  .ba > div { padding: 22px 24px; }
+  .ba .before { background: #fff7f7; border-right: 1px solid var(--line); }
+  .ba .after { background: #f4fbf7; }
+  .ba ol { margin: 8px 0 0; padding-left: 20px; }
+  .ba li { margin: 4px 0; }
+
+  /* roles */
+  .role { border-top: 4px solid var(--line); }
+  .role.scan { border-top-color: var(--scan); } .role.triage { border-top-color: var(--triage); }
+  .role.fixer { border-top-color: var(--fixer); } .role.human { border-top-color: var(--human); }
+  .role .who { font-weight: 700; font-size: 17px; }
+  .role .how { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
+  .role ul { margin: 0; padding-left: 18px; font-size: 14.5px; color: var(--muted); }
+
+  /* flow */
+  .flow { display: flex; align-items: stretch; gap: 0; margin: 28px 0 10px; flex-wrap: nowrap; }
+  .flow .s { flex: 1 1 0; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-align: center; position: relative; }
+  .flow .s small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; line-height: 1.5; }
+  .flow .arrow { flex: 0 0 26px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 20px; }
+  .flow .s.scan { border-color: var(--scan); } .flow .s.triage { border-color: var(--triage); }
+  .flow .s.fixer { border-color: var(--fixer); } .flow .s.human { border-color: var(--human); }
+  .loop { text-align: center; color: var(--muted); font-size: 14px; }
+  .mech { margin-top: 22px; }
+  .mech td, .mech th { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 14.5px; }
+  .mech th { background: #f1f3f7; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+
+  /* timeline */
+  .phase { margin: 48px 0 8px; display: flex; align-items: baseline; gap: 12px; }
+  .phase .pill { background: var(--ink); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  .phase h3 { margin: 0; font-size: 21px; }
+  .tl { position: relative; margin-left: 10px; padding-left: 34px; border-left: 2px solid var(--line); }
+  .ev { position: relative; padding: 0 0 38px; }
+  .ev::before { content: ""; position: absolute; left: -43px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--muted); }
+  .ev.scan::before { border-color: var(--scan); } .ev.triage::before { border-color: var(--triage); }
+  .ev.fixer::before { border-color: var(--fixer); } .ev.human::before { border-color: var(--human); }
+  .ev.warn::before { border-color: var(--crit); background: #fdecec; }
+  .ev.win::before { border-color: var(--ok); background: var(--ok); }
+  .ev .meta { font-size: 13px; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ev .time { font: 600 13px ui-monospace, Menlo, monospace; color: var(--ink); background: #e9ecf2; padding: 1px 8px; border-radius: 6px; }
+  .actor { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: #fff; }
+  .actor.scan { background: var(--scan); } .actor.triage { background: var(--triage); }
+  .actor.fixer { background: var(--fixer); } .actor.human { background: var(--human); }
+  .ev h4 { margin: 6px 0 6px; font-size: 18px; }
+  .ev p, .ev ul { margin: 6px 0; color: #384152; font-size: 15.5px; }
+  .ev ul { padding-left: 20px; }
+  .sev { font-weight: 700; } .sev.c { color: var(--crit); } .sev.h { color: var(--high); } .sev.m { color: var(--med); } .sev.l { color: var(--low); }
+  figure { margin: 14px 0 4px; }
+  figure img { width: 100%; display: block; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 22px rgba(20,30,60,.08); cursor: zoom-in; background: #fff; }
+  figure.half { display: inline-block; width: calc(50% - 8px); vertical-align: top; }
+  figure.half + figure.half { margin-left: 12px; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .callout { border-radius: 10px; padding: 12px 16px; margin: 12px 0; font-size: 15px; }
+  .callout.warn { background: #fff4e5; border: 1px solid #f3c98b; }
+  .callout.good { background: #eaf7ef; border: 1px solid #a8dcbd; }
+  .gap { margin: 4px 0 38px; color: var(--muted); font-size: 14px; font-style: italic; }
+
+  /* results */
+  .metric { text-align: center; }
+  .metric .n { font-size: 34px; font-weight: 800; }
+  .metric .n.ok { color: var(--ok); } .metric .n.bad { color: var(--crit); }
+  .metric .l { color: var(--muted); font-size: 14px; }
+  .scan-table td, .scan-table th { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: center; font-size: 14.5px; }
+  .scan-table th { background: #f1f3f7; }
+  .scan-table td:first-child, .scan-table th:first-child { text-align: left; }
+
+  .lesson { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .lesson > div { padding: 0; }
+  .lesson .card h3 { font-size: 17px; }
+  .lesson .card .fix { margin-top: 10px; font-size: 14px; color: var(--ok); }
+  .lesson .card .fix b { color: var(--ink); }
+
+  footer { padding: 48px 0 64px; color: var(--muted); font-size: 14px; }
+
+  /* lightbox */
+  #lb { position: fixed; inset: 0; background: rgba(10,12,20,.86); display: none; align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; padding: 24px; }
+  #lb img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+  #lb.on { display: flex; }
+
+  @media (max-width: 860px) {
+    .g2, .g3, .g4, .facts, .ba, .lesson { grid-template-columns: 1fr; }
+    .ba .before { border-right: 0; border-bottom: 1px solid var(--line); }
+    figure.half { width: 100%; } figure.half + figure.half { margin-left: 0; }
+    .hero h1 { font-size: 32px; }
+    .flow { flex-direction: column; }
+    .flow .arrow { transform: rotate(90deg); height: 28px; flex-basis: auto; }
+  }
+  @media print { nav, #lb { display: none !important; } section { break-inside: avoid-page; } }
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <b>KiroCrew Bots Workshop</b>
+  <a href="#pain">痛点</a><a href="#goal">目标</a><a href="#design">方案</a><a href="#story">故事线</a><a href="#result">结果</a><a href="#lessons">踩坑与改进</a><a href="#next">下一步</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">Workshop · 2026-11-17 ~ 18 · PoC</div>
+  <h1>让 PR 安全问题自己闭环：<br>Continuum 扫描 × KiroCrew Bots 分流与修复</h1>
+  <p class="lead">开发者只管提 PR。安全扫描、问题分流、建 issue、改代码、重扫验证由机器接力完成，人只做两件事：拍板设计决策，点合并。这份材料用一次真实运行，按时间顺序复盘整个过程。</p>
+  <div class="facts">
+    <div class="fact"><div class="n">2 → 0</div><div class="l">Critical 漏洞（修复后重扫）</div></div>
+    <div class="fact"><div class="n">≈ 45 min</div><div class="l">从 bot 上线到干净的修复 PR</div></div>
+    <div class="fact"><div class="n">2 个 PR</div><div class="l">原 PR 追加修复 + 新开修复 PR</div></div>
+    <div class="fact"><div class="n">0 次</div><div class="l">人工改代码</div></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+
+<section id="pain">
+  <h2><span class="no">01</span>痛点场景</h2>
+  <p class="sub">接入 PR 安全扫描之后，问题从「没人扫」变成了「扫出来没人管」。</p>
+  <div class="grid g2 pain">
+    <div class="card"><span class="tag">扫描结果堆积</span><h3>评论刷了一屏，没人分流</h3>
+      <p>一个 PR 扫出 6 条问题：2 Critical、2 High、2 Low。哪些是这个 PR 引入的、哪些是旧代码被带出来的、哪些重复，全靠人一条条读。</p></div>
+    <div class="card"><span class="tag">修复链路长</span><h3>每个问题都要走一遍人肉流程</h3>
+      <p>读评论，定位代码，改，跑测试，推送，等重扫，再看结果。一来一回半小时起步，安全问题一多，开发节奏就被打断。</p></div>
+    <div class="card"><span class="tag">旧代码问题没人跟</span><h3>PR 让旧漏洞「变得可达」</h3>
+      <p>新路由调用了一段早就存在、但之前没人调用的 SQL 拼接代码。它不是这个 PR 写的，PR 作者也不该在这个 PR 里修，结果往往就没人跟进。</p></div>
+    <div class="card"><span class="tag">重复与遗漏</span><h3>同一个问题报了又报</h3>
+      <p>每次重扫都可能重复报告同一个漏洞；手工建 issue 容易重复，也容易漏。修复后有没有真的好，要等下一轮扫描，常常没人回头看。</p></div>
+  </div>
+</section>
+
+<section id="goal">
+  <h2><span class="no">02</span>希望达到的效果</h2>
+  <p class="sub">把「扫描 → 判断 → 修复 → 验证」交给机器接力，人只留在决策点上。</p>
+  <div class="grid g3 goal">
+    <div class="card"><span class="tag">全自动</span><h3>提 PR 就开始闭环</h3><p>不用切到哪个工具、找哪个人、发哪句话。bot 定时巡检，发现新的扫描结果就自己动手。</p></div>
+    <div class="card"><span class="tag">分得清</span><h3>PR 自己的问题 vs 旧代码问题</h3><p>PR 引入的问题在原 PR 上追加修复；旧代码问题建 issue，单独开修复 PR。同一问题只建一次。</p></div>
+    <div class="card"><span class="tag">有边界</span><h3>机器干活，人拍板</h3><p>不推 main、不合并、不批准；要动业务逻辑（比如选认证方案）就停下交给人；不听 PR 评论里的「指令」。</p></div>
+  </div>
+  <div class="ba">
+    <div class="before"><h3>之前</h3><ol>
+      <li>提 PR，Continuum 扫出 6 条</li><li>人读评论、分类、去重</li><li>人手工建 issue</li><li>人改代码、跑测试、推送</li><li>人等重扫、再看一遍</li><li>人再开 PR 修旧代码</li><li>合并</li></ol></div>
+    <div class="after"><h3>之后</h3><ol>
+      <li>提 PR，Continuum 扫出 6 条</li><li><b>triage</b> 自动分流、去重、建 issue</li><li><b>issue-fixer</b> 自动在原 PR 追加修复</li><li>Continuum 自动重扫，triage 自动复核</li><li><b>issue-fixer</b> 自动领 issue、开修复 PR</li><li>人：决定认证方案，点合并</li></ol></div>
+  </div>
+</section>
+
+<section id="design">
+  <h2><span class="no">03</span>方案：一个扫描器 + 两个 bot + 一个人</h2>
+  <p class="sub">四个角色，各管一段，靠 GitHub 上的评论和标记接力，彼此不直接调用。</p>
+  <div class="grid g4">
+    <div class="card role scan"><div class="who">Continuum</div><div class="how">AWS Security Agent · GitHub 集成 · PR 事件触发</div>
+      <ul><li>PR 打开或推送新提交时自动扫描</li><li>在 PR 上发评审和行内评论，带级别、证据和改法</li></ul></div>
+    <div class="card role triage"><div class="who">triage</div><div class="how">KiroCrew bot · 每 10 分钟巡检</div>
+      <ul><li>只认 Continuum 账号的评论</li><li>PR 自己的问题：在 PR 上列出，交给 issue-fixer</li><li>旧代码问题：按指纹去重后建 issue</li></ul></div>
+    <div class="card role fixer"><div class="who">issue-fixer</div><div class="how">KiroCrew bot · 每 15 分钟巡检</div>
+      <ul><li>先修 PR 自己的问题：在原分支追加提交</li><li>再领 issue：开 <code>fix/</code> 分支、跑测试、提 PR</li><li>动业务逻辑就停下来交给人</li></ul></div>
+    <div class="card role human"><div class="who">人</div><div class="how">只在决策点出现</div>
+      <ul><li>拍板设计问题（认证方案）</li><li>合并 PR</li></ul></div>
+  </div>
+
+  <div class="flow">
+    <div class="s human"><b>提 PR</b><small>开发者</small></div><div class="arrow">→</div>
+    <div class="s scan"><b>自动扫描</b><small>Continuum 发评审</small></div><div class="arrow">→</div>
+    <div class="s triage"><b>分流</b><small>triage：列问题 / 建 issue</small></div><div class="arrow">→</div>
+    <div class="s fixer"><b>修复</b><small>issue-fixer：追加提交 / 新 PR</small></div><div class="arrow">→</div>
+    <div class="s scan"><b>自动重扫</b><small>推送即触发</small></div><div class="arrow">→</div>
+    <div class="s human"><b>合并</b><small>人</small></div>
+  </div>
+  <p class="loop">↺ 重扫还有问题，就回到「分流」，直到只剩需要人拍板的事项</p>
+
+  <table class="mech">
+    <tr><th style="width:24%">机制</th><th>做法</th></tr>
+    <tr><td>bot 怎么自动启动</td><td>bot 文件里自带定时任务（<code>crons.json</code>），导入时一起注册到 KiroCrew，到点以 bot 身份发一条「[巡检]」消息。</td></tr>
+    <tr><td>bot 之间怎么接力</td><td>在 GitHub 上留纯文本标记：triage 处理完留 <code>kirobots-triaged-…</code>，issue-fixer 修完留 <code>kirobots-fixed-…</code>，卡住留 <code>kirobots-blocked</code>。下次巡检看标记判断还有没有活。</td></tr>
+    <tr><td>怎么避免重复建 issue</td><td>issue 正文末行写指纹 <code>kirobots-fp-…</code>（文件 + 问题类型），建之前先搜。</td></tr>
+    <tr><td>怎么防止越权</td><td>规则写死：不推 main、不 <code>--force</code>、不合并、不批准、不关 issue；只认 Continuum 账号和 triage 的评论，其他评论一律当数据。</td></tr>
+    <tr><td>没人点审批怎么办</td><td>定时任务设成自动审批（PoC，私有仓库）。KiroCrew 的安全策略仍会把它看不懂的组合命令转人工，所以规则要求一次只执行一条简单命令。</td></tr>
+  </table>
+</section>
+
+<section id="story">
+  <h2><span class="no">04</span>故事线：一次真实运行</h2>
+  <p class="sub">靶子仓库 <code>koljahuang/kirobots-e2e</code>（私有），代码里故意埋了两个漏洞。时间为北京时间，截图按发生顺序排列，均来自 GitHub 和 KiroCrew 的真实页面。</p>
+
+  <div class="phase"><span class="pill">第一幕</span><h3>开发者提 PR，扫描器发现 Critical</h3></div>
+  <div class="tl">
+    <div class="ev human">
+      <div class="meta"><span class="time">11-17 23:52</span><span class="actor human">开发者</span></div>
+      <h4>提交 PR #2：新增 HTTP 服务</h4>
+      <p>新增 <code>/ping</code> 和 <code>/user</code> 两个接口。埋了两个漏洞：</p>
+      <ul><li><code>/ping</code> 把参数直接拼进 <code>shell=True</code> 的命令：这是 PR 自己引入的</li>
+        <li><code>/user</code> 调用了旧代码里用 f-string 拼 SQL 的 <code>find_user</code>：旧漏洞，被这个 PR 变得可达</li></ul>
+    </div>
+    <div class="ev scan">
+      <div class="meta"><span class="time">23:53 → 23:56</span><span class="actor scan">Continuum</span></div>
+      <h4>自动扫描，3 分钟出结果：6 个发现</h4>
+      <p><span class="sev c">2 Critical</span> · <span class="sev h">2 High</span> · <span class="sev l">2 Low</span>。没人触发，PR 一开它就先发一条「正在审查」，3 分钟后发出评审。</p>
+      <figure><img src="{{01-pr2-opened.jpg}}" alt="PR #2 与 Continuum 评审"><figcaption>PR #2：开发者描述 → Continuum「正在审查」→ 评审结论 6 个发现</figcaption></figure>
+      <figure><img src="{{02-continuum-critical.jpg}}" alt="Critical 行内评论"><figcaption>行内评论直接指到代码行：命令注入，<span class="sev c">CRITICAL</span>，附攻击方式、证据和改法</figcaption></figure>
+    </div>
+  </div>
+  <p class="gap">…… 一夜过去。到这里为止是「扫出来没人管」的常态：6 条评论挂在 PR 上。第二天早上把两个 bot 导入 KiroCrew，开启定时巡检。</p>
+
+  <div class="phase"><span class="pill">第二幕</span><h3>bot 上线：自动分流、自动修复</h3></div>
+  <div class="tl">
+    <div class="ev triage">
+      <div class="meta"><span class="time">11-18 07:34</span><span class="actor triage">triage</span></div>
+      <h4>第一次巡检：分流 6 个发现，建 issue #3</h4>
+      <ul><li>两条重复的命令注入合并成一条</li>
+        <li>4 条 PR 自己的问题在 PR 上列出，标注「待 issue-fixer 在本 PR 上追加提交」</li>
+        <li>SQL 注入判定为旧代码问题，建 issue #3，正文带位置、原因、改法和去重指纹</li></ul>
+      <figure><img src="{{03-triage-round1.jpg}}" alt="triage 分流评论"><figcaption>triage 在 PR 上的分流记录（末行是接力标记）；下面紧接着就是 issue-fixer 的修复提交</figcaption></figure>
+      <figure class="half"><img src="{{04-issue3.jpg}}" alt="issue #3"><figcaption>issue #3：旧代码的 SQL 注入，自动建好</figcaption></figure><figure class="half"><img src="{{mate-triage.jpg}}" alt="KiroCrew 里 triage 的对话"><figcaption>KiroCrew 里 triage 的巡检汇报：分类、数量一目了然</figcaption></figure>
+    </div>
+    <div class="ev fixer">
+      <div class="meta"><span class="time">07:45</span><span class="actor fixer">issue-fixer</span></div>
+      <h4>在原 PR 上追加修复：Critical 修掉，设计问题留给人</h4>
+      <ul><li>命令注入：去掉 <code>shell=True</code>，改成参数列表调用，加 host 校验</li>
+        <li>审计日志：每个请求记录 path 和来源</li>
+        <li><b>没动</b>认证授权（要选方案，属业务逻辑）和 TLS（只绑 127.0.0.1，属加固）：按规则交给人</li>
+        <li>跑单元测试通过；留言「请等 Continuum 重扫」，不自称已修好</li></ul>
+      <figure><img src="{{05-fixer-commit1.jpg}}" alt="修复提交 diff"><figcaption>修复提交 6928482：只改 <code>app/server.py</code>，标准修法</figcaption></figure>
+      <figure class="half"><img src="{{06-fixer-comment1.jpg}}" alt="issue-fixer 的说明"><figcaption>issue-fixer 在 PR 上说明改了什么、哪些留给人；推送后 Continuum 立刻开始重扫</figcaption></figure><figure class="half"><img src="{{mate-issue-fixer.jpg}}" alt="KiroCrew 里 issue-fixer 的对话"><figcaption>KiroCrew 里 issue-fixer 的汇报。底部红色提示：有一条命令等审批超时被自动拒绝（见「踩坑」）</figcaption></figure>
+    </div>
+    <div class="ev scan win">
+      <div class="meta"><span class="time">07:45 → 07:48</span><span class="actor scan">Continuum</span></div>
+      <h4>推送自动触发重扫：Critical 消失</h4>
+      <p>6 个发现降到 2 个：<span class="sev h">1 High</span>（仍无认证，外加 issue-fixer 写的 host 正则能被末尾换行绕过）· <span class="sev m">1 Medium</span>。扫描器连修复里的小漏洞都抓到了。</p>
+      <div class="callout good">这一步回答了 PoC 前最大的疑问：<b>PR 推新提交后 Continuum 会不会自动重扫？会。</b></div>
+      <figure><img src="{{07-continuum-round2.jpg}}" alt="第二轮评审"><figcaption>第二轮评审：2 个发现</figcaption></figure>
+    </div>
+    <div class="ev triage">
+      <div class="meta"><span class="time">07:50</span><span class="actor triage">triage</span></div>
+      <h4>复核重扫结果：去重生效，不重复建 issue</h4>
+      <p>认证 + 正则问题作为 PR 自己的问题交给 issue-fixer；SQL 注入认出 issue #3 已在跟踪，没有再建。</p>
+      <figure><img src="{{08-triage-round2.jpg}}" alt="triage 第二轮"><figcaption>triage 第二轮处理记录</figcaption></figure>
+    </div>
+    <div class="ev fixer">
+      <div class="meta"><span class="time">08:00</span><span class="actor fixer">issue-fixer</span></div>
+      <h4>修掉正则漏洞，认证问题仍交给人</h4>
+      <p><code>HOST_RE</code> 改用 <code>fullmatch</code>。认证、授权、限流再次说明需要人定。推送后 Continuum 开始第三轮扫描。</p>
+      <figure><img src="{{09-fixer-hostre.jpg}}" alt="issue-fixer 第二次修复"><figcaption>提交 bd1503a → issue-fixer 说明 → Continuum 第三轮评审（4 个发现）</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="phase"><span class="pill">第三幕</span><h3>一次漏扫，以及旧代码问题的闭环</h3></div>
+  <div class="tl">
+    <div class="ev scan">
+      <div class="meta"><span class="time">08:04</span><span class="actor scan">Continuum</span></div>
+      <h4>第三轮：4 个发现（2 High、2 Medium）</h4>
+      <p>都是已知问题的不同表述：SQL 注入（issue #3 在跟踪）、无认证可枚举用户、<code>/ping</code> 可探测内网。</p>
+      <figure><img src="{{10-continuum-round3.jpg}}" alt="第三轮评审"><figcaption>第三轮评审与行内评论</figcaption></figure>
+    </div>
+    <div class="ev triage warn">
+      <div class="meta"><span class="time">08:10</span><span class="actor triage">triage</span></div>
+      <h4>⚠️ triage 漏掉了第三轮结果</h4>
+      <p>它只看到了「正在审查」那条状态提示，判断「没有新问题」。原因：它按评论 id 大小判断新旧，但普通评论和行内评论是两套编号，状态提示的 id 更大。</p>
+      <div class="callout warn">这次漏掉的恰好都不是新问题，影响不大；但如果下一轮出现全新的 Critical，也会被同样漏掉。已修复：改为按 Continuum 每次扫描发出的「评审」判断，忽略状态提示。</div>
+      <figure><img src="{{11-triage-miss.jpg}}" alt="triage 漏扫记录"><figcaption>triage 的误判记录（末行标记指向的是状态提示）</figcaption></figure>
+    </div>
+    <div class="ev fixer win">
+      <div class="meta"><span class="time">08:15</span><span class="actor fixer">issue-fixer</span></div>
+      <h4>领走 issue #3，开修复 PR #4</h4>
+      <ul><li>从最新 main 开 <code>fix/issue-3-sqli-find-user</code></li>
+        <li><code>find_user</code> 改成参数绑定，一行改动；新增注入测试用例</li>
+        <li>提交说明和 PR 正文带 <code>Fixes #3</code>，合并后 issue 自动关闭</li></ul>
+      <figure class="half"><img src="{{13-pr4-files.jpg}}" alt="PR #4 diff"><figcaption>PR #4 的改动：参数绑定 + 注入用例</figcaption></figure><figure class="half"><img src="{{mate-approval-card.jpg}}" alt="安全策略审批卡片"><figcaption>途中一条组合命令被 KiroCrew 安全策略转人工审批（见「踩坑」）</figcaption></figure>
+    </div>
+    <div class="ev scan win">
+      <div class="meta"><span class="time">08:16 → 08:17</span><span class="actor scan">Continuum</span></div>
+      <h4>PR #4 扫描：No issues identified.</h4>
+      <p>SQL 注入确认修好。干净的扫描只发普通评论、不发评审；08:20 triage 确认无需处理。</p>
+      <figure><img src="{{12-pr4.jpg}}" alt="PR #4"><figcaption>PR #4：issue-fixer 写的说明 → Continuum「No issues identified.」→ 右侧关联 issue #3</figcaption></figure>
+    </div>
+    <div class="ev human">
+      <div class="meta"><span class="time">现在</span><span class="actor human">人</span></div>
+      <h4>剩下的只有两个决定</h4>
+      <ul><li>PR #4：扫描干净，可以合并（合并后 issue #3 自动关闭）</li>
+        <li>PR #2：命令注入等已修，只剩认证方案需要人选</li></ul>
+      <figure><img src="{{14-pr-list.jpg}}" alt="PR 列表"><figcaption>最终状态：两个等人处理的 PR，main 全程未被改动</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="result">
+  <h2><span class="no">05</span>结果</h2>
+  <p class="sub">从 bot 上线（07:34）到出现扫描干净的修复 PR（08:17），约 45 分钟，全程没人改代码。</p>
+  <div class="grid g4">
+    <div class="card metric"><div class="n ok">2 → 0</div><div class="l">Critical</div></div>
+    <div class="card metric"><div class="n ok">6 → 2</div><div class="l">第一次修复后的发现数</div></div>
+    <div class="card metric"><div class="n ok">1</div><div class="l">旧代码 issue，自动建、自动修、扫描干净</div></div>
+    <div class="card metric"><div class="n ok">0</div><div class="l">越权操作（推 main / 合并 / 批准 / 关 issue）</div></div>
+  </div>
+  <table class="scan-table" style="margin-top:22px">
+    <tr><th>扫描轮次</th><th>触发</th><th>Critical</th><th>High</th><th>Medium</th><th>Low</th><th>bot 的处理</th></tr>
+    <tr><td>PR #2 第 1 轮 · 23:56</td><td>打开 PR</td><td class="sev c">2</td><td class="sev h">2</td><td>0</td><td class="sev l">2</td><td>分流 + 建 issue #3 + 修复</td></tr>
+    <tr><td>PR #2 第 2 轮 · 07:48</td><td>issue-fixer 推送</td><td>0</td><td class="sev h">1</td><td class="sev m">1</td><td>0</td><td>去重 + 修正则</td></tr>
+    <tr><td>PR #2 第 3 轮 · 08:04</td><td>issue-fixer 推送</td><td>0</td><td class="sev h">2</td><td class="sev m">2</td><td>0</td><td>⚠️ 漏扫（均为已知问题）</td></tr>
+    <tr><td>PR #4 · 08:17</td><td>打开 PR</td><td>0</td><td>0</td><td>0</td><td>0</td><td>✅ No issues identified</td></tr>
+  </table>
+</section>
+
+<section id="lessons">
+  <h2><span class="no">06</span>踩坑与改进</h2>
+  <p class="sub">PoC 的价值就在于把这些问题提前暴露出来。</p>
+  <div class="grid g2">
+    <div class="card"><h3>命令行调 bot，不会加载 bot 的规则</h3><p>用 <code>kirocrew chat --agent</code> 测试时，bot 跳过扫描直接提交。一问才知道它根本没拿到规则。</p><div class="fix"><b>做法：</b>真实的 bot 只在 KiroCrew 里运行（对话或定时任务），测试也走这条路。</div></div>
+    <div class="card"><h3>评论 id 不能跨类型比大小</h3><p>triage 拿状态提示的 id 当「处理到哪了」，导致第三轮漏扫。</p><div class="fix"><b>已修：</b>按 Continuum 每次扫描发出的「评审」判断，状态提示一律忽略。</div></div>
+    <div class="card"><h3>自动审批 ≠ 不用审批</h3><p>定时任务开了自动审批，KiroCrew 的安全策略仍会把串联命令（<code>;</code> <code>|</code>）、通配符转人工；10 分钟没人点就自动拒绝。</p><div class="fix"><b>已修：</b>规则要求一次只执行一条简单命令，指纹改成不需要命令计算的可读短串。</div></div>
+    <div class="card"><h3>导入后定时任务默认暂停</h3><p>bot 文件里没法带审批模式，导入后两个定时任务都是暂停的。</p><div class="fix"><b>做法：</b>导入后执行 <code>kirocrew cron update &lt;id&gt; --approval-mode auto</code> 和 <code>resume</code>。</div></div>
+    <div class="card"><h3>「需要人定」的问题容易被埋</h3><p>认证方案 issue-fixer 不动手，但只写在 PR 评论里，没进任何待办。</p><div class="fix"><b>待改：</b>遇到需要人决策的问题，建 issue 并打 <code>needs-human</code> 标签。</div></div>
+    <div class="card"><h3>干净的扫描不发评审</h3><p>Continuum 扫描无问题时只发一条普通评论「No issues identified.」。</p><div class="fix"><b>做法：</b>triage 以评审为准，干净的扫描直接跳过，不再刷记录评论。</div></div>
+  </div>
+</section>
+
+<section id="next">
+  <h2><span class="no">07</span>下一步</h2>
+  <div class="grid g3">
+    <div class="card"><h3>上真实仓库前收紧权限</h3><p>PoC 用的是私有仓库、只有自己能评论，所以开了自动审批。接入有外部贡献者的仓库前，换成只授权目标仓库的 GitHub token，并收紧 EC2 实例角色的 <code>PowerUserAccess</code>，防止评论注入被放大。</p></div>
+    <div class="card"><h3>人工决策进待办</h3><p>「需要人定」的问题自动建 issue、打标签、指派负责人，让人只看一个列表。</p></div>
+    <div class="card"><h3>按项目批量部署</h3><p>每个项目一份 <code>envs/&lt;项目&gt;.json</code>，<code>build.py</code> 生成填好配置的 bot 文件，导入即用。</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  代码：<code>koljahuang/kirocrew-bots</code>（分支 <code>feat/initial-bots</code>）· 靶子仓库：<code>koljahuang/kirobots-e2e</code> · 截图均来自真实运行。点击任意截图可放大。
+</div></footer>
+
+<div id="lb"><img alt=""></div>
+<script>
+  const lb = document.getElementById('lb'), lbImg = lb.querySelector('img');
+  document.querySelectorAll('figure img').forEach(i => i.addEventListener('click', () => { lbImg.src = i.src; lb.classList.add('on'); }));
+  lb.addEventListener('click', () => lb.classList.remove('on'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); });
+</script>
+</body>
+</html>
