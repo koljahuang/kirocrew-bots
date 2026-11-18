@@ -23,7 +23,7 @@ flowchart TD
     R[需求<br/>对话描述或 requirement issue] --> PL["planner<br/>（每 10 分钟巡检）"]
     PL -->|子代理并行：代码勘察 / 风险与验收| T[(任务 issue<br/>kirobots-task)]
     PL -->|需求不清| NH[needs-human：等你回答]
-    T --> AP{你在需求 issue 上<br/>加 approved}
+    T --> AP{需求未加 hold}
     AP --> DV["developer<br/>（每 20 分钟巡检）"]
     DV -->|feat/ 分支、写代码和测试、提 PR| G
 
@@ -38,14 +38,16 @@ flowchart TD
     I1 --> X2["issue-fixer 情况 A<br/>（每 15 分钟巡检）"]
     X2 -->|新开 fix/ 分支、跑测试、提新 PR| G
 
-    G -->|没有新问题| M{你确认}
-    M -->|通过| Z[你点合并]
+    G -->|干净或只剩 LOW| M{自动合并条件}
+    M -->|triage 自动合并| Z[全部任务完成 → planner 通知你验证]
 ```
 
 要点：
 
 - planner 只读代码（`git show`），不碰工作区；developer 用自己的工作区 `WORK_PATH`，和 issue-fixer 的 `REPO_PATH` 分开，避免两个 bot 同时切分支互相踩。
-- 人有两个关口：在需求 issue 上加 `approved`（批准拆分），以及点合并。
+- 人只做两件事：提需求；收到 `needs-verification` 后验证。中间的设计取舍由 bot 按默认方案自己决定，并在 PR 上写「AI 决定（可推翻）」；人不同意就在 PR 上写「决定（人）」推翻，bot 下次巡检照做。想暂停一个需求，给它加 `hold`。
+- triage 在 bot 的 PR 扫描干净（或只剩 LOW，另建 `hardening` issue）时自动合并。
+- 同一个 PR 修了 3 轮仍被扫出 Medium 以上：issue-fixer 改用最严格的方案（白名单、默认关闭），不再逐条打补丁。
 - 四个 bot 都带定时任务，导入后自己按时巡检；bot 之间不直接调用，靠 PR 评论和 issue 里的标记接力：triage 处理完在 PR 上留 `kirobots-triaged-<评论 id>`，issue-fixer 修完留 `kirobots-fixed-<评论 id>`，卡住留 `kirobots-blocked`。每次巡检只处理一件事。
 - 定时任务默认把命令审批发到 KiroCrew 界面，由你点允许。KiroCrew 也能把定时任务设成全部自动批准（`auto`），但那样 bot 的命令没人把关；在收紧 EC2 实例角色的 `PowerUserAccess` 之前不建议开。
 - Continuum 只在 PR 上用：由 GitHub 集成自动扫描并发评论，不经过任何 bot。

@@ -1,1 +1,1 @@
-{"name":"planner","description":"理解需求，派子代理并行勘察代码和风险，把需求拆成可单独提 PR 的任务 issue，等人批准。"}
+{"name": "planner", "description": "理解需求，派子代理并行勘察代码和风险，拆成可单独提 PR 的任务 issue；任务全部完成后通知人验证。"}
