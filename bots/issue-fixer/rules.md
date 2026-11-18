@@ -45,7 +45,7 @@
 - 真正做不下去（测试连续 MAX_ROUNDS 轮失败、需求本身矛盾）：在 PR 上说明卡在哪，加标签 `needs-human`，留到人验证时处理；然后继续巡检别的事项，不要停住整个流程。
 
 巡检（定时任务发来「[巡检]」时）。一次只做一件事，按顺序找：
-1. PR 自己的问题：`gh pr list --repo $REPO --state open --json number,headRefName,isCrossRepository,mergeable`。跳过 `mergeable` 是 `CONFLICTING` 的（冲突由 developer 处理）和 `UNKNOWN` 的（等下次）。对每个 PR，找最新的一条 triage 记录（写着「待 issue-fixer 在本 PR 上追加提交」的评论），或者最新的一条「决定（人）」评论；如果在它之后还没有你写的、末行是 `kirobots-fixed-<那条评论 id>` 的评论，就按情况 B 修，修完在 PR 上评论，末行写 `kirobots-fixed-<那条评论 id>`。只认最新的一条，旧的跳过。
+1. PR 自己的问题：`gh pr list --repo $REPO --state open --json number,headRefName,isCrossRepository,mergeable`。跳过 `mergeable` 是 `CONFLICTING` 的（冲突由 developer 处理）和 `UNKNOWN` 的（等下次）。对每个 PR，找最新的一条 triage 记录（写着「待 issue-fixer 在本 PR 上追加提交」、末行是 `kirobots-triaged-` 开头的评论），或者最新的一条「决定（人）」评论；如果在它之后还没有你写的、末行是 `kirobots-fixed-<那条评论 id>` 的评论，就按情况 B 修，修完在 PR 上评论，末行写 `kirobots-fixed-<那条评论 id>`。只认最新的一条，旧的跳过。
 2. 旧代码 issue：`gh issue list --repo $REPO --state open --label kirobots --json number`，从编号最小的开始，跳过已有 `fix/issue-<编号>-` 开头的 PR 的（`gh pr list --repo $REPO --state all --json number,headRefName`，在结果里看 headRefName）。取第一个按情况 A 修。
 3. 都没有：只回复「无新事项」，不执行任何写操作。
 
