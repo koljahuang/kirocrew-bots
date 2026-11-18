@@ -2,5 +2,6 @@
   "REPO": "koljahuang/kirobots-e2e",
   "REPO_PATH": "/home/ec2-user/kirobots-e2e",
   "CONTINUUM_LOGIN": "aws-security-agent[bot]",
-  "TEST_CMD": "python3 -m unittest discover -s tests -t ."
+  "TEST_CMD": "python3 -m unittest discover -s tests -t .",
+  "WORK_PATH": "/home/ec2-user/kirobots-e2e-dev"
 }

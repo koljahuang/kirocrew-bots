@@ -1,0 +1,1 @@
+[{"name":"planner-patrol","cron_expr":"*/10 * * * *","message":"[巡检] 检查有没有还没拆分的需求 issue（带 requirement 标签），有就按规则拆一个。"}]

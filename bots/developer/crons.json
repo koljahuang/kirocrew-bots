@@ -1,0 +1,1 @@
+[{"name":"developer-patrol","cron_expr":"*/20 * * * *","message":"[巡检] 检查有没有已批准、依赖已完成、还没实现的任务 issue，有就按规则实现一个。"}]
